@@ -14,6 +14,13 @@ DEST="$THEOS/vendor/include/IOKit"
 
 mkdir -p "$DEST/usb"
 
+# theos/headers conveniently removed the IOKit headers on the 25th (commit 3b1b556),
+# restore this folder from the commit just before the removal
+if [ ! -f "$DEST/IOKitLib.h" ]; then
+  echo "Restoring IOKit headers from theos/headers history..."
+  git -C "$THEOS/vendor/include" checkout 3b1b556342674706c7996b90de95d8a46b36afe6~1 -- IOKit
+fi
+
 fetch() {
   local base="$1" rel="$2" dest="$3"
   echo "Fetching $rel..."
