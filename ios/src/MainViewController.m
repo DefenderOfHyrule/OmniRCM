@@ -1168,7 +1168,7 @@ typedef NS_ENUM(NSInteger, PillButtonStyle) {
 
 - (void)addSourceTapped {
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Add payload source"
-        message:@"Fetch a custom payload from a GitHub repository's latest release."
+        message:@"Fetch a custom payload from the latest release of a repository on GitHub, GitLab, Codeberg, Gitea or Forgejo."
         preferredStyle:UIAlertControllerStyleAlert];
 
     [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) {
@@ -1176,7 +1176,13 @@ typedef NS_ENUM(NSInteger, PillButtonStyle) {
         tf.autocorrectionType = UITextAutocorrectionTypeNo;
     }];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) {
-        tf.placeholder = @"owner/repo";
+        tf.placeholder = @"owner/repo or repository URL";
+        tf.autocorrectionType = UITextAutocorrectionTypeNo;
+        tf.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        tf.keyboardType = UIKeyboardTypeURL;
+    }];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) {
+        tf.placeholder = @"Git forge (optional): github, gitlab or gitea";
         tf.autocorrectionType = UITextAutocorrectionTypeNo;
         tf.autocapitalizationType = UITextAutocapitalizationTypeNone;
     }];
@@ -1224,7 +1230,8 @@ typedef NS_ENUM(NSInteger, PillButtonStyle) {
     RCMCustomSource *source = [RCMCustomSource new];
     source.name = fields[0].text ?: @"";
     source.repo = fields[1].text ?: @"";
-    source.assetMatch = fields[2].text ?: @"";
+    source.forge = fields[2].text ?: @"";
+    source.assetMatch = fields[3].text ?: @"";
     source.isZip = isZip;
     source.zipInnerPattern = zipPattern.length > 0 ? zipPattern : @"*.bin";
 

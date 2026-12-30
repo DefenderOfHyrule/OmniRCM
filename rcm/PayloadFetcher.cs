@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Net.Http;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using OmniRCM;
 
@@ -11,6 +10,7 @@ public sealed class RemotePayload
     public string Name       { get; set; } = "";
     public string CacheKey   { get; set; } = "";
     public string Repo       { get; set; } = "";
+    public string Forge      { get; set; } = GitForge.Auto;
     public string? Version   { get; set; }
     public string? LocalPath { get; set; }
 
@@ -93,6 +93,7 @@ public static class PayloadFetcher
             Name        = src.Name,
             CacheKey    = cacheKey,
             Repo        = src.Repo,
+            Forge       = src.Forge,
             AssetFilter = name => MatchesAssetPattern(name, match),
         };
 
@@ -147,21 +148,18 @@ public static class PayloadFetcher
 
     private static async Task FetchOneAsync(RemotePayload payload, Action<string> log, CancellationToken ct)
     {
-        string json    = await Http.GetStringAsync($"https://api.github.com/repos/{payload.Repo}/releases/latest", ct);
-        var    root    = JsonNode.Parse(json);
-        string tag     = root?["tag_name"]?.GetValue<string>() ?? "";
+        var    release = await GitForge.GetLatestReleaseAsync(Http, payload.Repo, payload.Forge, ct);
+        string tag     = release.Tag;
         string version = tag.TrimStart('v', 'V');
 
         if (payload.Version == version && payload.IsDownloaded)
         { log($"  {payload.Name} already up to date ({tag})."); return; }
 
         string? dlUrl = null, assetName = null;
-        foreach (var asset in root?["assets"]?.AsArray() ?? [])
+        foreach (var asset in release.Assets)
         {
-            string? name = asset?["name"]?.GetValue<string>();
-            string? url  = asset?["browser_download_url"]?.GetValue<string>();
-            if (name is null || url is null || !payload.AssetFilter(name)) continue;
-            dlUrl = url; assetName = name; break;
+            if (!payload.AssetFilter(asset.Name) && !payload.AssetFilter(asset.FileName)) continue;
+            dlUrl = asset.Url; assetName = asset.FileName; break;
         }
 
         if (dlUrl is null) { TryRestoreFromCache(payload); return; }

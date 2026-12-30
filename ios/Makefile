@@ -13,7 +13,8 @@ OmniRCM_FILES = \
 	src/MainViewController.m \
 	src/RCMInjector.m \
 	src/RCMDeviceWatcher.m \
-	src/PayloadManager.m
+	src/PayloadManager.m \
+	src/GitForge.m
 
 OmniRCM_FRAMEWORKS = \
 	UIKit \

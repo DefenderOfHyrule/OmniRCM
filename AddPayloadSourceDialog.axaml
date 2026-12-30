@@ -15,7 +15,7 @@
                 <TextBlock Text="Add payload source"
                            FontSize="15" FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimary}"/>
-                <TextBlock Text="Fetch a custom payload from a GitHub repository's latest release."
+                <TextBlock Text="Fetch a custom payload from the latest release of a repository on GitHub, GitLab, Codeberg, Gitea or Forgejo."
                            FontSize="12"
                            Foreground="{DynamicResource TextMuted}"
                            TextWrapping="Wrap"/>
@@ -33,14 +33,39 @@
             </StackPanel>
 
             <StackPanel Spacing="4">
-                <TextBlock Text="GitHub repository" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                <TextBlock Text="Repository" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
                 <TextBox x:Name="RepoBox"
-                         Watermark="owner/repo"
+                         Watermark="owner/repo or https://codeberg.org/owner/repo"
                          FontSize="13" Padding="10,8"
                          Background="{DynamicResource CardInner}"
                          BorderBrush="{DynamicResource CardInnerBorder}"
                          Foreground="{DynamicResource TextPrimary}"
                          CornerRadius="6"/>
+                <TextBlock Text="Use owner/repo for GitHub, or paste the full repository URL for any other forge."
+                           FontSize="10"
+                           Foreground="{DynamicResource TextMuted}"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="Git forge" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                <ComboBox x:Name="ForgeBox"
+                          SelectedIndex="0"
+                          HorizontalAlignment="Stretch"
+                          FontSize="13" Padding="10,8"
+                          Background="{DynamicResource CardInner}"
+                          BorderBrush="{DynamicResource CardInnerBorder}"
+                          Foreground="{DynamicResource TextPrimary}"
+                          CornerRadius="6">
+                    <ComboBoxItem Tag="auto">Auto-detect</ComboBoxItem>
+                    <ComboBoxItem Tag="github">GitHub</ComboBoxItem>
+                    <ComboBoxItem Tag="gitlab">GitLab</ComboBoxItem>
+                    <ComboBoxItem Tag="gitea">Gitea/Forgejo/Codeberg</ComboBoxItem>
+                </ComboBox>
+                <TextBlock Text="Auto-detect also works for most self-hosted GitLab, Gitea and Forgejo instances."
+                           FontSize="10"
+                           Foreground="{DynamicResource TextMuted}"
+                           TextWrapping="Wrap"/>
             </StackPanel>
 
             <StackPanel Spacing="4">

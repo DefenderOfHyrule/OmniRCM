@@ -14,6 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface RCMCustomSource : NSObject
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *repo;
+@property (nonatomic, copy) NSString *forge;
 @property (nonatomic, copy) NSString *assetMatch;
 @property (nonatomic, assign) BOOL isZip;
 @property (nonatomic, copy) NSString *zipInnerPattern;

@@ -1,4 +1,5 @@
 #import "PayloadManager.h"
+#import "GitForge.h"
 #import <zlib.h>
 
 NSString *const PayloadManagerDidUpdateNotification = @"PayloadManagerDidUpdate";
@@ -63,6 +64,7 @@ static NSString *const kCustomSourcesDefaultsKey = @"custom_sources";
         RCMCustomSource *s = [RCMCustomSource new];
         s.name = d[@"name"] ?: @"";
         s.repo = d[@"repo"] ?: @"";
+        s.forge = d[@"forge"] ?: GitForgeAuto;
         s.assetMatch = d[@"assetMatch"] ?: @"";
         s.isZip = [d[@"isZip"] boolValue];
         s.zipInnerPattern = d[@"zipInnerPattern"] ?: @"*.bin";
@@ -77,6 +79,7 @@ static NSString *const kCustomSourcesDefaultsKey = @"custom_sources";
         [raw addObject:@{
             @"name": s.name,
             @"repo": s.repo,
+            @"forge": s.forge ?: GitForgeAuto,
             @"assetMatch": s.assetMatch,
             @"isZip": @(s.isZip),
             @"zipInnerPattern": s.zipInnerPattern,
@@ -102,7 +105,12 @@ static NSString *const kCustomSourcesDefaultsKey = @"custom_sources";
     NSString *assetMatch = [source.assetMatch stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
     if (name.length == 0 || repo.length == 0 || assetMatch.length == 0) return @"All fields are required.";
-    if ([repo rangeOfString:@"/"].location == NSNotFound) return @"Repository must be in the form owner/repo.";
+
+    NSString *forge = [GitForge normalizeForgeName:source.forge];
+    if (!forge) return @"Forge must be auto, github, gitlab or gitea.";
+
+    NSString *repoError = [GitForge validateRepo:repo forge:forge];
+    if (repoError) return repoError;
 
     NSArray<NSString *> *reserved = @[@"fusee", @"hekate", @"tegraexplorer", @"custom"];
     if ([reserved containsObject:name.lowercaseString]) return @"That name is reserved, please choose another.";
@@ -115,6 +123,7 @@ static NSString *const kCustomSourcesDefaultsKey = @"custom_sources";
     RCMCustomSource *clean = [RCMCustomSource new];
     clean.name = name;
     clean.repo = repo;
+    clean.forge = forge;
     clean.assetMatch = assetMatch;
     clean.isZip = source.isZip;
     NSString *pattern = [source.zipInnerPattern stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -164,6 +173,7 @@ static NSString *const kCustomSourcesDefaultsKey = @"custom_sources";
         NSMutableDictionary *spec = [NSMutableDictionary dictionaryWithDictionary:@{
             @"name": src.name,
             @"repo": src.repo,
+            @"forge": src.forge ?: GitForgeAuto,
             @"asset": src.assetMatch,
             @"cacheKey": cacheKey,
             @"custom": @YES,
@@ -286,14 +296,10 @@ static NSString *const kCustomSourcesDefaultsKey = @"custom_sources";
     BOOL isZip = [spec[@"zip"] boolValue];
     BOOL isCustom = [spec[@"custom"] boolValue];
 
-    NSString *apiURL = [NSString stringWithFormat:@"https://api.github.com/repos/%@/releases/latest", repo];
-    NSData *data = [self httpGET:apiURL error:outError];
-    if (!data) return NO;
+    GitForgeRelease *release = [GitForge latestReleaseForRepo:repo forge:spec[@"forge"] error:outError];
+    if (!release) return NO;
 
-    NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:outError];
-    if (!json) return NO;
-
-    NSString *tag = json[@"tag_name"];
+    NSString *tag = release.tag;
     NSString *version = [tag stringByTrimmingCharactersInSet:
         [NSCharacterSet characterSetWithCharactersInString:@"vV"]];
 
@@ -306,14 +312,13 @@ static NSString *const kCustomSourcesDefaultsKey = @"custom_sources";
 
     NSString *assetPattern = spec[@"asset"];
     NSString *dlURL = nil, *assetName = nil;
-    for (NSDictionary *asset in json[@"assets"]) {
-        NSString *n = asset[@"name"];
+    for (GitForgeAsset *asset in release.assets) {
         BOOL matches = isCustom
-            ? [self fileName:n matchesPattern:assetPattern]
-            : ([n hasPrefix:assetPattern] && (!isZip || [n hasSuffix:@".zip"]));
+            ? ([self fileName:asset.name matchesPattern:assetPattern] || [self fileName:asset.fileName matchesPattern:assetPattern])
+            : ([asset.name hasPrefix:assetPattern] && (!isZip || [asset.name hasSuffix:@".zip"]));
         if (matches) {
-            dlURL = asset[@"browser_download_url"];
-            assetName = n;
+            dlURL = asset.url;
+            assetName = asset.fileName;
             break;
         }
     }

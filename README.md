@@ -30,6 +30,10 @@ Follow the [Platform-specific setup](#platform-specific-setup) below for your op
 
 OmniRCM should now show the injection result.
 
+### Custom payload sources
+
+Besides the built-in payloads, you can add your own sources that fetch the latest release of a repository. GitHub, GitLab, Codeberg, Gitea and Forgejo are supported, including self-hosted instances. For the repository, enter `owner/repo` for GitHub, or paste the full repository URL for any other forge (for example `https://codeberg.org/owner/repo` or `https://gitlab.com/group/project`). The forge type is detected automatically, and can be chosen manually for self-hosted instances that cannot be detected.
+
 ## Platform-specific setup
 
 ### Windows

@@ -18,7 +18,9 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -36,6 +38,7 @@ import io.github.omnircm.OmniRcmApp
 import io.github.omnircm.R
 import io.github.omnircm.data.CustomPayloadSource
 import io.github.omnircm.data.Payload
+import io.github.omnircm.rcm.GitForge
 import io.github.omnircm.rcm.PayloadFetcher
 import io.github.omnircm.rcm.UpdateChecker
 import io.github.omnircm.rcm.UpdateInfo
@@ -449,11 +452,16 @@ class MainActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.dialog_add_source, null)
         val nameInput = view.findViewById<EditText>(R.id.source_name_input)
         val repoInput = view.findViewById<EditText>(R.id.source_repo_input)
+        val forgeSpinner = view.findViewById<Spinner>(R.id.source_forge_spinner)
         val assetInput = view.findViewById<EditText>(R.id.source_asset_input)
         val zipCheckbox = view.findViewById<CheckBox>(R.id.source_zip_checkbox)
         val zipPatternGroup = view.findViewById<LinearLayout>(R.id.source_zip_pattern_group)
         val zipPatternInput = view.findViewById<EditText>(R.id.source_zip_pattern_input)
         val errorText = view.findViewById<TextView>(R.id.source_error_text)
+
+        forgeSpinner.adapter = ArrayAdapter.createFromResource(
+            this, R.array.forge_labels, android.R.layout.simple_spinner_item
+        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
 
         zipCheckbox.setOnCheckedChangeListener { _, checked ->
             zipPatternGroup.visibility = if (checked) View.VISIBLE else View.GONE
@@ -471,6 +479,7 @@ class MainActivity : AppCompatActivity() {
                 val source = CustomPayloadSource(
                     name = nameInput.text?.toString().orEmpty(),
                     repo = repoInput.text?.toString().orEmpty(),
+                    forge = GitForge.forgeKeys.getOrElse(forgeSpinner.selectedItemPosition) { GitForge.AUTO },
                     assetMatch = assetInput.text?.toString().orEmpty(),
                     isZip = zipCheckbox.isChecked,
                     zipInnerPattern = zipPatternInput.text?.toString().orEmpty(),

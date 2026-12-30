@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using OmniRCM.Rcm;
 
 namespace OmniRCM;
 
@@ -20,6 +21,7 @@ public partial class AddPayloadSourceDialog : Window
         string name       = NameBox.Text?.Trim() ?? "";
         string repo       = RepoBox.Text?.Trim() ?? "";
         string assetMatch = AssetMatchBox.Text?.Trim() ?? "";
+        string forge      = (ForgeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? GitForge.Auto;
 
         if (name.Length == 0 || repo.Length == 0 || assetMatch.Length == 0)
         {
@@ -27,9 +29,9 @@ public partial class AddPayloadSourceDialog : Window
             return;
         }
 
-        if (!repo.Contains('/'))
+        if (!GitForge.TryParse(repo, forge, out _, out string repoError))
         {
-            ShowError("Repository must be in the form owner/repo.");
+            ShowError(repoError);
             return;
         }
 
@@ -43,6 +45,7 @@ public partial class AddPayloadSourceDialog : Window
         {
             Name            = name,
             Repo            = repo,
+            Forge           = forge,
             AssetMatch      = assetMatch,
             IsZip           = IsZipCheck.IsChecked == true,
             ZipInnerPattern = ZipPatternBox.Text?.Trim() is { Length: > 0 } p ? p : "*.bin",

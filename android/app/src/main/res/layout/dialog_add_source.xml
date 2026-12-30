@@ -45,6 +45,35 @@
             android:maxLines="1"/>
 
         <TextView
+            android:text="@string/dialog_add_source_repo_help"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="10sp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:layout_marginTop="4dp"/>
+
+        <TextView
+            android:text="@string/dialog_add_source_forge_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:layout_marginTop="12dp"/>
+
+        <Spinner
+            android:id="@+id/source_forge_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+
+        <TextView
+            android:text="@string/dialog_add_source_forge_help"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="10sp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:layout_marginTop="4dp"/>
+
+        <TextView
             android:text="@string/dialog_add_source_asset_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

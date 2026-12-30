@@ -15,6 +15,7 @@ import java.util.zip.ZipInputStream
 data class RemotePayloadSpec(
     val name: String,
     val repo: String,
+    val forge: String = GitForge.AUTO,
     val assetFilter: (String) -> Boolean,
     val postProcess: ((File) -> File)? = null,
     val cacheKey: String = name,
@@ -72,6 +73,7 @@ object PayloadFetcher {
                 CustomPayloadSource(
                     name = o.getString("name"),
                     repo = o.getString("repo"),
+                    forge = o.optString("forge", GitForge.AUTO),
                     assetMatch = o.getString("assetMatch"),
                     isZip = o.optBoolean("isZip", false),
                     zipInnerPattern = o.optString("zipInnerPattern", "*.bin"),
@@ -88,6 +90,7 @@ object PayloadFetcher {
             val o = JSONObject()
             o.put("name", s.name)
             o.put("repo", s.repo)
+            o.put("forge", s.forge)
             o.put("assetMatch", s.assetMatch)
             o.put("isZip", s.isZip)
             o.put("zipInnerPattern", s.zipInnerPattern)
@@ -100,9 +103,10 @@ object PayloadFetcher {
         val name = source.name.trim()
         val repo = source.repo.trim()
         val assetMatch = source.assetMatch.trim()
+        val forge = source.forge.trim().lowercase().ifEmpty { GitForge.AUTO }
 
         if (name.isEmpty() || repo.isEmpty() || assetMatch.isEmpty()) return "All fields are required."
-        if (!repo.contains('/')) return "Repository must be in the form owner/repo."
+        GitForge.validate(repo, forge)?.let { return it }
         if (reservedSourceNames.contains(name.lowercase())) return "That name is reserved, please choose another."
 
         val existing = getCustomSources()
@@ -111,6 +115,7 @@ object PayloadFetcher {
         val cleaned = source.copy(
             name = name,
             repo = repo,
+            forge = forge,
             assetMatch = assetMatch,
             zipInnerPattern = source.zipInnerPattern.trim().ifEmpty { "*.bin" },
         )
@@ -168,6 +173,7 @@ object PayloadFetcher {
             name = source.name,
             cacheKey = cacheKey,
             repo = source.repo,
+            forge = source.forge,
             assetFilter = { matchesAssetPattern(it, source.assetMatch) },
             postProcess = if (source.isZip) {
                 { zipFile -> extractCustomZip(cacheKey, zipFile, source.zipInnerPattern) }
@@ -249,9 +255,8 @@ object PayloadFetcher {
     }
 
     private fun fetchOne(spec: RemotePayloadSpec, onLog: (String) -> Unit) {
-        val json = httpGet("https://api.github.com/repos/${spec.repo}/releases/latest")
-        val root = JSONObject(json)
-        val tag = root.getString("tag_name")
+        val release = GitForge.latestRelease(http, spec.repo, spec.forge)
+        val tag = release.tag
         val version = tag.trimStart('v', 'V')
 
         val versionFile = File(cacheDir, "${spec.cacheKey}.version")
@@ -263,25 +268,13 @@ object PayloadFetcher {
             return
         }
 
-        val assets = root.getJSONArray("assets")
-        var dlUrl: String? = null
-        var assetName: String? = null
-
-        for (i in 0 until assets.length()) {
-            val asset = assets.getJSONObject(i)
-            val name = asset.getString("name")
-            val url = asset.getString("browser_download_url")
-            if (spec.assetFilter(name)) {
-                dlUrl = url
-                assetName = name
-                break
-            }
-        }
-
-        if (dlUrl == null) return
+        val match = release.assets.firstOrNull { spec.assetFilter(it.name) || spec.assetFilter(it.fileName) }
+            ?: return
+        val dlUrl = match.url
+        val assetName = match.fileName
 
         onLog("  Downloading ${spec.name} $tag...")
-        val tmpFile = File(cacheDir, if (spec.isCustomSource) "${spec.cacheKey}__$assetName" else assetName!!)
+        val tmpFile = File(cacheDir, if (spec.isCustomSource) "${spec.cacheKey}__$assetName" else assetName)
         downloadFile(dlUrl, tmpFile, onLog)
 
         val finalFile = if (spec.postProcess != null) {
@@ -326,14 +319,6 @@ object PayloadFetcher {
                     }
                 }
             }
-        }
-    }
-
-    private fun httpGet(url: String): String {
-        val req = Request.Builder().url(url).build()
-        return http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw Exception("HTTP ${resp.code}")
-            resp.body?.string() ?: throw Exception("Empty response")
         }
     }
 

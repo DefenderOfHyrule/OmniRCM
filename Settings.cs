@@ -57,6 +57,7 @@ public sealed class CustomPayloadSource
 {
     public string Name            { get; set; } = "";
     public string Repo            { get; set; } = "";
+    public string Forge           { get; set; } = "auto";
     public string AssetMatch      { get; set; } = "";
     public bool   IsZip           { get; set; } = false;
     public string ZipInnerPattern { get; set; } = "*.bin";

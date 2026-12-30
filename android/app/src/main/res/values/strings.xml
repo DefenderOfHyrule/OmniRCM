@@ -46,8 +46,17 @@
     <string name="dialog_add_source_title">Add payload source</string>
     <string name="dialog_add_source_name_label">Display name</string>
     <string name="dialog_add_source_name_hint">e.g. my-custom-payload</string>
-    <string name="dialog_add_source_repo_label">GitHub repository</string>
-    <string name="dialog_add_source_repo_hint">owner/repo</string>
+    <string name="dialog_add_source_repo_label">Repository</string>
+    <string name="dialog_add_source_repo_hint">owner/repo or repository URL</string>
+    <string name="dialog_add_source_repo_help">Use owner/repo for GitHub, or paste the full repository URL for any other forge.</string>
+    <string name="dialog_add_source_forge_label">Git forge</string>
+    <string name="dialog_add_source_forge_help">Auto-detect also works for most self-hosted GitLab, Gitea and Forgejo instances.</string>
+    <string-array name="forge_labels">
+        <item>Auto-detect</item>
+        <item>GitHub</item>
+        <item>GitLab</item>
+        <item>Gitea/Forgejo/Codeberg</item>
+    </string-array>
     <string name="dialog_add_source_asset_label">Release asset filename</string>
     <string name="dialog_add_source_asset_hint">e.g. hekate_ctcaer_*_Nyx_*.zip</string>
     <string name="dialog_add_source_asset_help">Use * as a wildcard for version numbers, or just type part of the filename.</string>

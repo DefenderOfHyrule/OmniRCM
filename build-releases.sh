@@ -76,6 +76,14 @@ publish() {
         -o "$OUT/$rid"
 }
 
+# fail build if a linux binary can't load OpenSSL 4
+check_openssl4() {
+    if ! grep -aq 'libssl\.so\.4' "$1"; then
+        echo "  [ERROR] $1 has no OpenSSL 4 support (runtime older than 10.0.15?)"
+        exit 1
+    fi
+}
+
 make_zip() {
     local src="$1" dest="$2"
     if [ "$IS_WINDOWS" = "1" ]; then
@@ -222,11 +230,13 @@ echo "✓  OmniRCM-win-x64.exe"
 publish linux-x64 "Linux x64"
 mv "$OUT/linux-x64/OmniRCM" "$OUT/OmniRCM-linux-x64"
 chmod +x "$OUT/OmniRCM-linux-x64"
+check_openssl4 "$OUT/OmniRCM-linux-x64"
 echo "✓  OmniRCM-linux-x64"
 
 publish linux-arm64 "Linux ARM64"
 mv "$OUT/linux-arm64/OmniRCM" "$OUT/OmniRCM-linux-arm64"
 chmod +x "$OUT/OmniRCM-linux-arm64"
+check_openssl4 "$OUT/OmniRCM-linux-arm64"
 echo "✓  OmniRCM-linux-arm64"
 
 publish osx-x64   "macOS x64 (slice)"
